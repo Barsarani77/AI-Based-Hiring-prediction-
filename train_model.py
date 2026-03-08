@@ -13,7 +13,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 # -----------------------
 # Ensure the CSV file is in the same directory
 try:
-    df = pd.read_csv("/content/AI-Based Hiring Prediction System.csv")
+    df = pd.read_csv("AI-Based Hiring Prediction System.csv")
     print("Dataset loaded successfully.")
 except FileNotFoundError:
     print("Error: 'AI-Based Hiring Prediction System.csv' not found.")

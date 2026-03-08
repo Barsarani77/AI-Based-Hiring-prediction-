@@ -5,16 +5,16 @@ import os
 import base64
 
 # -----------------------
-# Page Configuration
+# Page Config
 # -----------------------
 st.set_page_config(
-    page_title="AI hiring Prediction",
+    page_title="AI Hiring Prediction",
     page_icon="💼",
     layout="centered"
 )
 
 # -----------------------
-# Load Background Image
+# Background Image
 # -----------------------
 def get_base64_of_image(image_path):
     if os.path.exists(image_path):
@@ -22,13 +22,12 @@ def get_base64_of_image(image_path):
             return base64.b64encode(img_file.read()).decode()
     return ""
 
-# Note: Replace 'hiring_bg.jpg' with your actual image path or a URL
-bg_image = get_base64_of_image("")
+bg_image = get_base64_of_image("ai-based-hiring-prediction.jpeg")
 
 st.markdown(f"""
 <style>
 .stApp {{
-    background: linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.85)),
+    background: linear-gradient(rgba(10,25,47,0.85), rgba(10,25,47,0.85)),
     url("data:image/jpg;base64,{bg_image}");
     background-size: cover;
     background-position: center;
@@ -40,61 +39,23 @@ st.markdown(f"""
     color: #64ffda;
     font-size: 40px;
     font-weight: bold;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }}
 
 .subtitle {{
     text-align: center;
     color: #ccd6f6;
     margin-bottom: 30px;
-    font-size: 18px;
 }}
 
-label {{
-    color: #e6f1ff !important;
-    font-weight: 500;
-}}
-
-.result-hire {{
-    background: rgba(46, 204, 113, 0.9);
-    color: white;
-    padding: 20px;
+.result-box {{
+    padding: 30px;
     border-radius: 15px;
     text-align: center;
-    font-size: 24px;
+    font-size: 26px;
     font-weight: bold;
-    border: 2px solid #27ae60;
-}}
-
-.result-reject {{
-    background: rgba(231, 76, 60, 0.9);
-    color: white;
-    padding: 20px;
-    border-radius: 15px;
-    text-align: center;
-    font-size: 24px;
-    font-weight: bold;
-    border: 2px solid #c0392b;
-}}
-
-div[data-baseweb="select"] > div {{
-    background-color: #112240 !important;
-    color: white !important;
 }}
 </style>
 """, unsafe_allow_html=True)
-
-# -----------------------
-# App Header
-# -----------------------
-st.markdown("""
-<div class="title">💼 AI Hiring Prediction System</div>
-<div class="subtitle">
-Analyze candidate potential using Machine Learning
-</div>
-""", unsafe_allow_html=True)
-
-st.divider()
 
 # -----------------------
 # Load Model
@@ -103,79 +64,125 @@ st.divider()
 def load_model():
     return joblib.load("hiring_prediction_model.pkl")
 
-try:
-    model = load_model()
-except Exception as e:
-    st.error(f"Model file not found. Please run the training script first.")
-    st.stop()
+model = load_model()
 
 # -----------------------
-# Input Fields (UI)
+# Session State Setup
 # -----------------------
-col1, col2 = st.columns(2)
+if "page" not in st.session_state:
+    st.session_state.page = "home"
 
-with col1:
-    job_role = st.selectbox("Job Role", 
-                            ["Software Engineer", "Data Scientist", "AI Researcher", "Cybersecurity Analyst"])
-    education = st.selectbox("Education Level", 
-    ["B.Sc", "B.Tech", "M.Tech", "MBA", "PhD"])
-    experience = st.number_input("Experience (Years)", 0, 40, step=1)
-    projects = st.number_input("Projects Count", 0, 50, step=1)
+if "prediction" not in st.session_state:
+    st.session_state.prediction = None
 
-with col2:
-    certifications = st.selectbox("Certifications", 
-    ["None", "AWS Certified", "Google ML", "Deep Learning Specialization"])
-    ai_score = st.slider("AI Assessment Score", 0, 100, 75)
-    salary = st.number_input("Salary Expectation ($)", 30000, 200000, step=5000)
-    skills = st.text_area("Skills (Comma separated)", "Python, SQL, React")
+if "probability" not in st.session_state:
+    st.session_state.probability = None
 
-# -----------------------
-# Prediction Logic
-# -----------------------
-if st.button("🚀 Evaluate Candidate"):
-    # Pre-process inputs
-    skills_list = [s.strip() for s in skills.split(",") if s.strip()]
-    skills_count = len(skills_list)
-    
-    # Create DataFrame to match training format
-    input_df = pd.DataFrame([{
-        "Experience (Years)": experience,
-        "Education": education,
-        "Certifications": certifications,
-        "Job Role": job_role,
-        "Salary Expectation ($)": salary,
-        "Projects Count": projects,
-        "AI Score (0-100)": ai_score,
-        "Skills_Count": skills_count
-    }])
 
-    # Predict
-    prediction = model.predict(input_df)[0]
-    # Predict Probability for better feedback
-    probability = model.predict_proba(input_df)[0][1] 
+# ==========================
+# 🏠 HOME PAGE (FORM)
+# ==========================
+if st.session_state.page == "home":
 
-    st.markdown("---")
-    
+    st.markdown("""
+    <div class="title">💼 AI Hiring Prediction System</div>
+    <div class="subtitle">Analyze candidate potential using Machine Learning</div>
+    """, unsafe_allow_html=True)
+
+    st.divider()
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        job_role = st.selectbox(
+            "Job Role",
+            ["Software Engineer", "Data Scientist", "AI Researcher", "Cybersecurity Analyst"]
+        )
+
+        education = st.selectbox(
+            "Education Level",
+            ["B.Sc", "B.Tech", "M.Tech", "MBA", "PhD"]
+        )
+
+        experience = st.number_input("Experience (Years)", 0, 40, step=1)
+        projects = st.number_input("Projects Count", 0, 50, step=1)
+
+    with col2:
+        certifications = st.selectbox(
+            "Certifications",
+            ["None", "AWS Certified", "Google ML", "Deep Learning Specialization"]
+        )
+
+        ai_score = st.slider("AI Assessment Score", 0, 100, 75)
+        salary = st.number_input("Salary Expectation ($)", 30000, 200000, step=5000)
+        skills = st.text_area("Skills (Comma separated)", "Python, SQL, React")
+
+    if st.button("🚀 Predict Candidate"):
+
+        skills_list = [s.strip() for s in skills.split(",") if s.strip()]
+        skills_count = len(skills_list)
+
+        input_df = pd.DataFrame([{
+            "Experience (Years)": experience,
+            "Education": education,
+            "Certifications": certifications,
+            "Job Role": job_role,
+            "Salary Expectation ($)": salary,
+            "Projects Count": projects,
+            "AI Score (0-100)": ai_score,
+            "Skills_Count": skills_count
+        }])
+
+        prediction = model.predict(input_df)[0]
+        probability = model.predict_proba(input_df)[0][1]
+
+        st.session_state.prediction = prediction
+        st.session_state.probability = probability
+        st.session_state.page = "result"
+
+        st.rerun()
+
+
+# ==========================
+# 📊 RESULT PAGE
+# ==========================
+elif st.session_state.page == "result":
+
+    st.markdown("""
+    <div class="title">📊 Prediction Result</div>
+    """, unsafe_allow_html=True)
+
+    st.divider()
+
+    prediction = st.session_state.prediction
+    probability = st.session_state.probability
+
     if prediction == 1:
         st.markdown(f"""
-        <div class='result-hire'>
-            ✅ RECOMMENDED FOR HIRE<br>
-            <span style='font-size: 16px; font-weight: normal;'>
-                Confidence Score: {probability*100:.1f}%
-            </span>
+        <div class="result-box" style="background:rgba(46,204,113,0.9); color:white;">
+        ✅ RECOMMENDED FOR HIRE <br><br>
+        Confidence: {probability*100:.1f}%
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown(f"""
-        <div class='result-reject'>
-            ❌ NOT RECOMMENDED<br>
-            <span style='font-size: 16px; font-weight: normal;'>
-                Confidence Score: {(1-probability)*100:.1f}%
-            </span>
+        <div class="result-box" style="background:rgba(231,76,60,0.9); color:white;">
+        ❌ NOT RECOMMENDED <br><br>
+        Confidence: {(1-probability)*100:.1f}%
         </div>
         """, unsafe_allow_html=True)
 
-    # Show Feature breakdown for transparency
-    with st.expander("See Candidate Profile Summary"):
-        st.write(f"**Total Skills Identified:** {skills_count}")
-        st.write(f"**Calculated Score:** {ai_score}/100")
+    st.write("")
+    st.write("")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.button("🔁 Predict Again"):
+            st.session_state.page = "home"
+            st.rerun()
+
+    with col2:
+        if st.button("🏠 Go Home"):
+            st.session_state.page = "home"
+            st.rerun()
